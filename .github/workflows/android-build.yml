@@ -49,7 +49,7 @@ jobs:
               if "androidx.compose.ui:ui-tooling-preview" not in source:
                   source = source.replace(
                       "dependencies {",
-                      "dependencies {" + chr(10) + '    implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")' + chr(10) + '    debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")',
+                      "dependencies {" + chr(10) + '    implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")' + chr(10) + '    debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")' + chr(10),
                       1
                   )
               path.write_text(source)
