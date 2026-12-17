@@ -22,6 +22,9 @@ jobs:
           unzip -q GameMode-autoupdate-section.zip -d source
           test -f source/gamemode/settings.gradle.kts
 
+      - name: Implement GameMode landscape Home screen
+        run: python3 .github/scripts/patch-home.py
+
       - name: Patch Compose compile issues
         run: |
           python3 - <<'PY'
