@@ -36,7 +36,7 @@ jobs:
           for path in matches:
               source = path.read_text()
               source = source.replace(
-                  "import androidx.compose.foundation.layout.weight\\n", ""
+                  "import androidx.compose.foundation.layout.weight" + chr(10), ""
               )
               path.write_text(source)
 
@@ -49,7 +49,7 @@ jobs:
               if "androidx.compose.ui:ui-tooling-preview" not in source:
                   source = source.replace(
                       "dependencies {",
-                      'dependencies {\\n    implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")\\n    debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")',
+                      "dependencies {" + chr(10) + '    implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")' + chr(10) + '    debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")',
                       1
                   )
               path.write_text(source)
