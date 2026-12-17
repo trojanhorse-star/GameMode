@@ -203,7 +203,7 @@ private fun GameModeHomeScreen() {
 }
 
 @Composable
-private fun InfoPanel(title: String, modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun InfoPanel(title: String, modifier: Modifier = Modifier, content: @Composable Column.() -> Unit) {
     Column(
         modifier.clip(RoundedCornerShape(10.dp))
             .background(Brush.linearGradient(listOf(Color(0xFF10243A), Panel)))
