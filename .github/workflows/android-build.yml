@@ -22,6 +22,41 @@ jobs:
           unzip -q GameMode-autoupdate-section.zip -d source
           test -f source/gamemode/settings.gradle.kts
 
+      - name: Patch Compose compile issues
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("source/gamemode")
+
+          # weight is a RowScope/ColumnScope member extension; importing it
+          # directly resolves to an internal implementation detail.
+          matches = list(root.rglob("AutoUpdateSection.kt"))
+          if not matches:
+              raise SystemExit("AutoUpdateSection.kt not found")
+          for path in matches:
+              source = path.read_text()
+              source = source.replace(
+                  "import androidx.compose.foundation.layout.weight\\n", ""
+              )
+              path.write_text(source)
+
+          # Preview annotations are supplied by ui-tooling-preview.
+          gradle_files = list(root.rglob("feature-ui/build.gradle.kts"))
+          if not gradle_files:
+              raise SystemExit("feature-ui/build.gradle.kts not found")
+          for path in gradle_files:
+              source = path.read_text()
+              if "androidx.compose.ui:ui-tooling-preview" not in source:
+                  source = source.replace(
+                      "dependencies {",
+                      'dependencies {\\n    implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")\\n    debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")',
+                      1
+                  )
+              path.write_text(source)
+
+          print("Compose compile patches applied.")
+          PY
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
