@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GameModeHomeScreen() {
     var active by remember { mutableStateOf(false) }
-    var selectedProfile by remember(selectedPackage) { mutableStateOf(selectedPackage?.let { context.getSharedPreferences("game_profiles", 0).getString(it, "PERFORMANCE") } ?: "PERFORMANCE") }
+    var selectedProfile by remember { mutableStateOf("PERFORMANCE") }
     var selectedTab by remember { mutableStateOf("HOME") }
     val profiles = listOf("PERFORMANCE", "BALANCED", "BATTERY")
     val tabs = listOf("HOME", "GAMES", "PROFILES", "HISTORY", "SETTINGS")
@@ -100,7 +100,10 @@ private fun GameModeHomeScreen() {
             }
 
             Spacer(Modifier.height(10.dp))
-            if (selectedTab == "GAMES") { GamesLibraryScreen() } else {
+            when (selectedTab) {
+                "GAMES" -> GamesLibraryScreen()
+                "SETTINGS" -> AutoUpdateScreen()
+                else -> {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 InfoPanel(
                     title = "SYSTEM TELEMETRY",
@@ -170,6 +173,7 @@ private fun GameModeHomeScreen() {
                     Text("PREVIEW MODE • NO DEVICE TUNING", color = Color(0xFFFFC66D), fontSize = 8.sp, letterSpacing = .7.sp)
                 }
             }
+                }
             }
 
             Spacer(Modifier.height(10.dp))
@@ -208,12 +212,55 @@ private fun GameModeHomeScreen() {
 }
 
 @Composable
+private fun AutoUpdateScreen() {
+    var checkRequested by remember { mutableStateOf(false) }
+    var autoInstall by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+        .background(Brush.linearGradient(listOf(Color(0xFF10243A), Panel)))
+        .border(1.dp, Color(0xFF21445F), RoundedCornerShape(10.dp)).padding(18.dp)) {
+        Text("UPDATE CENTRE", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text("Manage GameMode versions and update preferences", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF081626)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("INSTALLED VERSION", color = Muted, fontSize = 8.sp)
+                Text("GameMode • " + (contextVersionLabel()), color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Current build information", color = Muted, fontSize = 8.sp)
+            }
+            Text("LOCAL", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF081626)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("AUTOMATIC UPDATES", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Allow GameMode to install verified releases automatically when the update service is connected.", color = Muted, fontSize = 8.sp)
+            }
+            androidx.compose.material3.Switch(checked = autoInstall, onCheckedChange = { autoInstall = it })
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Color(0xFF103A52)).border(1.dp, Cyan, RoundedCornerShape(7.dp)).clickable { checkRequested = true }.padding(13.dp), contentAlignment = Alignment.Center) {
+            Text("CHECK FOR UPDATES", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(if (checkRequested) "Update service is not connected yet. No online version check was performed." else "Update feed: Not connected", color = Color(0xFFFFC66D), fontSize = 9.sp)
+        Spacer(Modifier.height(12.dp))
+        Text("UPDATE HISTORY", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        Text("No update installation history is available in this preview build.", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.weight(1f))
+        Text("Automatic download, signature verification and silent installation require the release service and Android package-install flow. This screen does not claim those functions are active.", color = Muted, fontSize = 8.sp)
+    }
+}
+
+private fun contextVersionLabel(): String = "Preview"
+
+@Composable
 private fun GamesLibraryScreen() {
     val context = LocalContext.current
     val apps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).mapNotNull { r -> val p = r.activityInfo.packageName; if (p == context.packageName) null else p to (r.loadLabel(context.packageManager)?.toString() ?: p) }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
     var search by remember { mutableStateOf("") }
     var selectedPackage by remember { mutableStateOf<String?>(null) }
-    var selectedProfile by remember { mutableStateOf("PERFORMANCE") }
+    var selectedProfile by remember(selectedPackage) { mutableStateOf(selectedPackage?.let { context.getSharedPreferences("game_profiles", 0).getString(it, "PERFORMANCE") } ?: "PERFORMANCE") }
     val visible = apps.filter { it.second.contains(search, true) || it.first.contains(search, true) }
     val selectedApp = apps.firstOrNull { it.first == selectedPackage }
     Column(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, Color(0xFF21445F), RoundedCornerShape(10.dp)).padding(12.dp)) {
