@@ -170,6 +170,7 @@ private fun GameModeHomeScreen() {
                     Text("PREVIEW MODE • NO DEVICE TUNING", color = Color(0xFFFFC66D), fontSize = 8.sp, letterSpacing = .7.sp)
                 }
             }
+            }
 
             Spacer(Modifier.height(10.dp))
             Row(
@@ -319,3 +320,15 @@ private fun CoreRings(active: Boolean) {
 }
 ''', encoding="utf-8")
 print(f"Patched {target}")
+
+# Expose launcher activities to the Games Library on Android 11+.
+for manifest in Path("source/gamemode").rglob("AndroidManifest.xml"):
+    xml = manifest.read_text()
+    if "<queries>" not in xml and "<application" in xml:
+        xml = xml.replace(
+            "<application",
+            '<queries><intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent></queries>\\n    <application',
+            1
+        )
+        manifest.write_text(xml)
+
