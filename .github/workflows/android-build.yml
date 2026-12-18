@@ -26,6 +26,12 @@ jobs:
       - name: Implement GameMode landscape Home screen
         run: python3 .github/scripts/patch-home.py
 
+      - name: Test preview and carousel patch
+        run: python3 .github/scripts/test_preview_carousel.py
+
+      - name: Apply guest preview and central game carousel
+        run: python3 .github/scripts/patch-preview-carousel.py
+
       - name: Patch Compose compile issues
         run: |
           python3 - <<'PY'
