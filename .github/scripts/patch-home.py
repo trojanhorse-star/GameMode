@@ -5,6 +5,8 @@ target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(r'''package com.gamemode.app
 
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -98,6 +100,7 @@ private fun GameModeHomeScreen() {
             }
 
             Spacer(Modifier.height(10.dp))
+            if (selectedTab == "GAMES") { GamesLibraryScreen() } else {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 InfoPanel(
                     title = "SYSTEM TELEMETRY",
@@ -199,6 +202,21 @@ private fun GameModeHomeScreen() {
                 textAlign = TextAlign.Center,
                 letterSpacing = .7.sp
             )
+        }
+    }
+}
+
+@Composable
+private fun GamesLibraryScreen() {
+    val context = LocalContext.current
+    val apps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).mapNotNull { r -> val p = r.activityInfo.packageName; if (p == context.packageName) null else p to (r.loadLabel(context.packageManager)?.toString() ?: p) }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
+    var search by remember { mutableStateOf("") }
+    val visible = apps.filter { it.second.contains(search, true) || it.first.contains(search, true) }
+    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, Color(0xFF21445F), RoundedCornerShape(10.dp)).padding(12.dp)) {
+        Text("GAME LIBRARY • ${apps.size} APPS", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        androidx.compose.material3.OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search installed apps") })
+        androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(visible.size) { i -> val app = visible[i]; Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF10243A)).clickable { context.packageManager.getLaunchIntentForPackage(app.first)?.let { context.startActivity(it) } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Text(app.second, color = White, modifier = Modifier.weight(1f), fontSize = 11.sp); Text("LAUNCH  ›", color = Cyan, fontSize = 9.sp) } }
         }
     }
 }
