@@ -212,12 +212,70 @@ private fun GamesLibraryScreen() {
     val context = LocalContext.current
     val apps = remember { context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).mapNotNull { r -> val p = r.activityInfo.packageName; if (p == context.packageName) null else p to (r.loadLabel(context.packageManager)?.toString() ?: p) }.distinctBy { it.first }.sortedBy { it.second.lowercase() } }
     var search by remember { mutableStateOf("") }
+    var selectedPackage by remember { mutableStateOf<String?>(null) }
+    var selectedProfile by remember { mutableStateOf("PERFORMANCE") }
     val visible = apps.filter { it.second.contains(search, true) || it.first.contains(search, true) }
+    val selectedApp = apps.firstOrNull { it.first == selectedPackage }
     Column(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, Color(0xFF21445F), RoundedCornerShape(10.dp)).padding(12.dp)) {
-        Text("GAME LIBRARY • ${apps.size} APPS", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        androidx.compose.material3.OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search installed apps") })
-        androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(visible.size) { i -> val app = visible[i]; Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(0xFF10243A)).clickable { context.packageManager.getLaunchIntentForPackage(app.first)?.let { context.startActivity(it) } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) { Text(app.second, color = White, modifier = Modifier.weight(1f), fontSize = 11.sp); Text("LAUNCH  ›", color = Cyan, fontSize = 9.sp) } }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text("GAME LIBRARY", color = Cyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(apps.size.toString() + " launchable apps • select one to configure", color = Muted, fontSize = 8.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("APP PROFILES", color = Muted, fontSize = 8.sp)
+        }
+        Spacer(Modifier.height(7.dp))
+        androidx.compose.material3.OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Search installed games and apps") })
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                items(visible.size) { i ->
+                    val app = visible[i]
+                    val chosen = selectedPackage == app.first
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                        .background(if (chosen) Color(0xFF123A54) else Color(0xFF10243A))
+                        .border(1.dp, if (chosen) Cyan else Color(0xFF1D405B), RoundedCornerShape(6.dp))
+                        .clickable { selectedPackage = app.first }.padding(9.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.second, color = White, modifier = Modifier.weight(1f), fontSize = 10.sp, maxLines = 1)
+                        Text(if (chosen) "SELECTED" else "›", color = if (chosen) Cyan else Muted, fontSize = 8.sp)
+                    }
+                }
+            }
+            Column(Modifier.weight(.9f).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF081626)).border(1.dp, Color(0xFF1D405B), RoundedCornerShape(8.dp)).padding(12.dp),
+                verticalArrangement = Arrangement.Center) {
+                Text("GAME CONFIGURATION", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                if (selectedApp == null) {
+                    Text("Select an installed app from the list to configure its launch profile.", color = Muted, fontSize = 9.sp)
+                } else {
+                    Text(selectedApp.second, color = White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(selectedApp.first, color = Muted, fontSize = 7.sp, maxLines = 2)
+                    Spacer(Modifier.height(12.dp))
+                    Text("SESSION PROFILE", color = Muted, fontSize = 8.sp)
+                    listOf("PERFORMANCE", "BALANCED", "BATTERY").forEach { profile ->
+                        val chosen = selectedProfile == profile
+                        Row(Modifier.fillMaxWidth().padding(top = 5.dp).clip(RoundedCornerShape(5.dp))
+                            .background(if (chosen) Color(0xFF123A54) else Panel)
+                            .border(1.dp, if (chosen) Cyan else Color(0xFF1D405B), RoundedCornerShape(5.dp))
+                            .clickable { selectedProfile = profile }.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(profile, color = if (chosen) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("Profile is a saved in-app preference. Android performance tuning is not connected yet.", color = Color(0xFFFFC66D), fontSize = 8.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFF103A52)).border(1.dp, Cyan, RoundedCornerShape(6.dp))
+                        .clickable { context.packageManager.getLaunchIntentForPackage(selectedApp.first)?.let { context.startActivity(it) } }
+                        .padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                        Text("LAUNCH SELECTED GAME  ›", color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
     }
 }
