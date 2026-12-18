@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GameModeHomeScreen() {
     var active by remember { mutableStateOf(false) }
-    var selectedProfile by remember { mutableStateOf("PERFORMANCE") }
+    var selectedProfile by remember(selectedPackage) { mutableStateOf(selectedPackage?.let { context.getSharedPreferences("game_profiles", 0).getString(it, "PERFORMANCE") } ?: "PERFORMANCE") }
     var selectedTab by remember { mutableStateOf("HOME") }
     val profiles = listOf("PERFORMANCE", "BALANCED", "BATTERY")
     val tabs = listOf("HOME", "GAMES", "PROFILES", "HISTORY", "SETTINGS")
@@ -260,7 +260,7 @@ private fun GamesLibraryScreen() {
                         Row(Modifier.fillMaxWidth().padding(top = 5.dp).clip(RoundedCornerShape(5.dp))
                             .background(if (chosen) Color(0xFF123A54) else Panel)
                             .border(1.dp, if (chosen) Cyan else Color(0xFF1D405B), RoundedCornerShape(5.dp))
-                            .clickable { selectedProfile = profile }.padding(8.dp),
+                            .clickable { selectedProfile = profile; selectedPackage?.let { context.getSharedPreferences("game_profiles", 0).edit().putString(it, profile).apply() } }.padding(8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(profile, color = if (chosen) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                         }
