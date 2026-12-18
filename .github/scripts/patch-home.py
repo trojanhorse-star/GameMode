@@ -75,7 +75,7 @@ private fun GameModeHomeScreen() {
     var selectedProfile by remember { mutableStateOf("PERFORMANCE") }
     var selectedTab by remember { mutableStateOf("HOME") }
     val profiles = listOf("PERFORMANCE", "BALANCED", "BATTERY")
-    val tabs = listOf("HOME", "GAMES", "PROFILES", "HISTORY", "SETTINGS")
+    val tabs = listOf("HOME", "GAMES", "PROFILES", "HISTORY", "SETTINGS", "SIGN UP")
 
     Box(
         Modifier.fillMaxSize().background(
@@ -103,6 +103,7 @@ private fun GameModeHomeScreen() {
             when (selectedTab) {
                 "GAMES" -> GamesLibraryScreen()
                 "SETTINGS" -> AutoUpdateScreen()
+                "SIGN UP" -> SignupScreen()
                 else -> {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 InfoPanel(
@@ -208,6 +209,71 @@ private fun GameModeHomeScreen() {
                 letterSpacing = .7.sp
             )
         }
+    }
+}
+
+
+@Composable
+private fun SignupScreen() {
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var feedback by remember { mutableStateOf("") }
+    var valid by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF10243A), Panel)))
+            .border(1.dp, Color(0xFF21445F), RoundedCornerShape(10.dp))
+            .padding(horizontal = 22.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("CREATE YOUR ACCOUNT", color = Cyan, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.8.sp)
+        Text("Join the GameMode experience", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("FULL NAME", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                androidx.compose.material3.OutlinedTextField(value = fullName, onValueChange = { fullName = it; feedback = "" }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("Your name") })
+            }
+            Column(Modifier.weight(1f)) {
+                Text("EMAIL ADDRESS", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                androidx.compose.material3.OutlinedTextField(value = email, onValueChange = { email = it.trim(); feedback = "" }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("name@example.com") })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("PASSWORD", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                androidx.compose.material3.OutlinedTextField(value = password, onValueChange = { password = it; feedback = "" }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), placeholder = { Text("At least 8 characters") })
+            }
+            Column(Modifier.weight(1f)) {
+                Text("CONFIRM PASSWORD", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                androidx.compose.material3.OutlinedTextField(value = confirmPassword, onValueChange = { confirmPassword = it; feedback = "" }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), placeholder = { Text("Re-enter password") })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Use at least 8 characters. Your password should be unique.", color = Muted, fontSize = 8.sp)
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(7.dp)).background(Color(0xFF103A52)).border(1.dp, Cyan, RoundedCornerShape(7.dp)).clickable {
+            feedback = when {
+                fullName.isBlank() -> "Enter your name."
+                !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> "Enter a valid email address."
+                password.length < 8 -> "Password must contain at least 8 characters."
+                password != confirmPassword -> "The passwords do not match."
+                else -> "Details validated. Account creation needs the authentication service to be connected."
+            }
+            valid = fullName.isNotBlank() && android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() && password.length >= 8 && password == confirmPassword
+        }.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            Text("CREATE ACCOUNT", color = White, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+        if (feedback.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(feedback, color = if (valid) Color(0xFFFFC66D) else Color(0xFFFF9B8E), fontSize = 9.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("SECURITY NOTE • Account details are not sent or stored in this preview. Connect a secure authentication backend before enabling real sign-up.", color = Muted, fontSize = 8.sp)
     }
 }
 
