@@ -503,3 +503,137 @@ for manifest in Path("source/gamemode").rglob("AndroidManifest.xml"):
         )
         manifest.write_text(xml)
 
+
+
+# First functional layer: read the Android battery level and record timed sessions locally.
+# These are supported app-level features; they do not claim CPU/GPU tuning.
+activity = target.read_text(encoding="utf-8")
+activity = activity.replace(
+    "import android.content.Intent\n",
+    "import android.content.Intent\nimport android.content.IntentFilter\nimport android.os.SystemClock\n"
+)
+activity = activity.replace(
+    "import androidx.compose.runtime.Composable\n",
+    "import androidx.compose.runtime.Composable\nimport androidx.compose.runtime.LaunchedEffect\n"
+)
+activity = activity.replace(
+    "import androidx.compose.runtime.setValue\n",
+    "import androidx.compose.runtime.setValue\nimport kotlinx.coroutines.delay\n"
+)
+activity = activity.replace(
+    "private fun GameModeHomeScreen() {\n    var active by remember { mutableStateOf(false) }",
+    """private fun GameModeHomeScreen() {
+    val context = LocalContext.current
+    var batteryPercent by remember { mutableStateOf(readBatteryPercent(context)) }
+    var active by remember { mutableStateOf(false) }
+    var sessionStartMillis by remember { mutableStateOf(0L) }
+    var elapsedSeconds by remember { mutableStateOf(0L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            batteryPercent = readBatteryPercent(context)
+            delay(30_000)
+        }
+    }
+    LaunchedEffect(active, sessionStartMillis) {
+        while (active) {
+            elapsedSeconds = ((SystemClock.elapsedRealtime() - sessionStartMillis) / 1000L).coerceAtLeast(0L)
+            delay(1000)
+        }
+    }"""
+)
+activity = activity.replace(
+    '                "SETTINGS" -> AutoUpdateScreen()',
+    '                "SETTINGS" -> AutoUpdateScreen()\n                "HISTORY" -> SessionHistoryScreen()'
+)
+activity = activity.replace(
+    '                    MetricLine("BATTERY", "—", "Live reading unavailable")',
+    '                    MetricLine("BATTERY", batteryPercent?.let { "$it%" } ?: "—", "Android battery broadcast")'
+)
+activity = activity.replace(
+    '                    .clickable { active = !active }',
+    """                    .clickable {
+                        if (!active) {
+                            sessionStartMillis = SystemClock.elapsedRealtime()
+                            elapsedSeconds = 0L
+                            active = true
+                        } else {
+                            val duration = ((SystemClock.elapsedRealtime() - sessionStartMillis) / 1000L).coerceAtLeast(0L)
+                            val prefs = context.getSharedPreferences("game_sessions", 0)
+                            val previous = prefs.getString("history", "") ?: ""
+                            val entry = "Session • \${duration}s • \${System.currentTimeMillis()}"
+                            prefs.edit().putString("history", (listOf(entry) + previous.split("\\\\n").filter { it.isNotBlank() }).take(30).joinToString("\\\\n")).apply()
+                            elapsedSeconds = duration
+                            active = false
+                        }
+                    }"""
+)
+activity = activity.replace(
+    '                    Text("SELECT PERFORMANCE PROFILE", color = Muted, fontSize = 8.sp, letterSpacing = 1.2.sp)',
+    """                    Text(
+                        if (active) "SESSION TIME  •  \${formatSessionDuration(elapsedSeconds)}" else "SESSION TIMER READY",
+                        color = if (active) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text("SELECT PERFORMANCE PROFILE", color = Muted, fontSize = 8.sp, letterSpacing = 1.2.sp)"""
+)
+activity = activity.replace(
+    '"UI PREVIEW BUILD  •  METRICS ARE NOT YET CONNECTED TO ANDROID SERVICES"',
+    '"BATTERY + LOCAL SESSION TIMER CONNECTED  •  CPU/GPU TUNING NOT AVAILABLE"'
+)
+target.write_text(activity, encoding="utf-8")
+
+with target.open("a", encoding="utf-8") as out:
+    out.write(r"""
+
+private fun readBatteryPercent(context: android.content.Context): Int? {
+    val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+    val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+    val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+    if (level < 0 || scale <= 0) return null
+    return ((level * 100f) / scale).toInt().coerceIn(0, 100)
+}
+
+private fun formatSessionDuration(seconds: Long): String {
+    val hours = seconds / 3600
+    val minutes = (seconds % 3600) / 60
+    val remaining = seconds % 60
+    return "%02d:%02d:%02d".format(hours, minutes, remaining)
+}
+
+@Composable
+private fun SessionHistoryScreen() {
+    val context = LocalContext.current
+    val entries = remember {
+        context.getSharedPreferences("game_sessions", 0)
+            .getString("history", "")?.lines()?.filter { it.isNotBlank() } ?: emptyList()
+    }
+    Column(
+        Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+            .background(Brush.linearGradient(listOf(Color(0xFF10243A), Panel)))
+            .border(1.dp, Color(0xFF21445F), RoundedCornerShape(10.dp))
+            .padding(18.dp)
+    ) {
+        Text("SESSION HISTORY", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text("Locally saved GameMode session timer records", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(14.dp))
+        if (entries.isEmpty()) {
+            Text("No completed sessions yet. Start and stop a session from Home to create your first record.", color = Muted, fontSize = 10.sp)
+        } else {
+            entries.take(20).forEachIndexed { index, entry ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                        .clip(RoundedCornerShape(6.dp)).background(Color(0xFF081626)).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("#\${index + 1}", color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Text(entry, color = White, fontSize = 9.sp)
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("Session duration is measured while GameMode is running. It does not yet detect when a selected game exits.", color = Muted, fontSize = 8.sp)
+    }
+}
+""")
+print("Added battery telemetry and local session history.")
